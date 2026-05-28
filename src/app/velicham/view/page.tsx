@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 const FlipBookViewer = dynamic(() => import('@/components/FlipBookViewer'), {
@@ -50,7 +50,7 @@ function writeSavedFiles(files: string[]) {
   window.localStorage.setItem(SAVED_PDF_KEY, JSON.stringify(files));
 }
 
-export default function VelichamViewPage() {
+function VelichamViewInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const file = searchParams.get('file');
@@ -107,5 +107,19 @@ export default function VelichamViewPage() {
       </button>
       <FlipBookViewer pdfFile={pdfPath} onClose={() => router.push('/velicham')} />
     </>
+  );
+}
+
+export default function VelichamViewPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="spinner" />
+        </div>
+      }
+    >
+      <VelichamViewInner />
+    </Suspense>
   );
 }

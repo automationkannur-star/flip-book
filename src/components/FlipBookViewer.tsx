@@ -14,8 +14,6 @@ import HTMLFlipBook from 'react-pageflip';
 import {
   FiChevronLeft,
   FiChevronRight,
-  FiZoomIn,
-  FiZoomOut,
   FiMaximize2,
   FiMinimize2,
   FiList,
@@ -45,7 +43,12 @@ type PageTheme = 'cream' | 'white';
 
 const PDFPageComponent = forwardRef<
   HTMLDivElement,
-  { pageNumber: number; dims: PageDimensions; isRight: boolean; pageTheme: PageTheme }
+  {
+    pageNumber: number;
+    dims: PageDimensions;
+    isRight: boolean;
+    pageTheme: PageTheme;
+  }
 >(({ pageNumber, dims, isRight, pageTheme }, ref) => (
   <div
     ref={ref}
@@ -146,9 +149,9 @@ async function flattenOutline(
 
 const BASE_PAGE_WIDTH = 500;
 const MOBILE_BREAKPOINT = 768;
-const ZOOM_STEP = 0.15;
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 2.0;
+const FONT_STEP = 0.1;
+const MIN_FONT_SCALE = 1;
+const MAX_FONT_SCALE = 1.8;
 
 function calcPageWidth(isMobile: boolean) {
   return isMobile
@@ -167,7 +170,7 @@ export default function FlipBookViewer({
   const [dims, setDims] = useState<PageDimensions>({ width: BASE_PAGE_WIDTH, height: 707 });
   const [aspectRatio, setAspectRatio] = useState(707 / 500);
   const [isMobile, setIsMobile] = useState(false);
-  const [scale, setScale] = useState(1);
+  const [pdfFontScale, setPdfFontScale] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageInputVal, setPageInputVal] = useState('1');
   const [outline, setOutline] = useState<TOCItem[]>([]);
@@ -198,12 +201,6 @@ export default function FlipBookViewer({
     window.addEventListener('resize', handle);
     return () => window.removeEventListener('resize', handle);
   }, [aspectRatio]);
-
-  // Derived dimensions
-  const scaledDims: PageDimensions = {
-    width: Math.round(dims.width * scale),
-    height: Math.round(dims.height * scale),
-  };
 
   // Book is single-page width on mobile, double on desktop
   const bookCols = isMobile ? 1 : 2;
@@ -261,12 +258,12 @@ export default function FlipBookViewer({
     setPageInputVal(String(page));
   }, []);
 
-  // ── Zoom ────────────────────────────────────────────────────────────────────
+  // ── Font size controls (UI text only) ───────────────────────────────────────
 
-  const zoomIn = () =>
-    setScale((s) => parseFloat(Math.min(MAX_ZOOM, s + ZOOM_STEP).toFixed(2)));
-  const zoomOut = () =>
-    setScale((s) => parseFloat(Math.max(MIN_ZOOM, s - ZOOM_STEP).toFixed(2)));
+  const increaseFont = () =>
+    setPdfFontScale((s) => parseFloat(Math.min(MAX_FONT_SCALE, s + FONT_STEP).toFixed(2)));
+  const decreaseFont = () =>
+    setPdfFontScale((s) => parseFloat(Math.max(MIN_FONT_SCALE, s - FONT_STEP).toFixed(2)));
 
   // ── Fullscreen ──────────────────────────────────────────────────────────────
 
@@ -373,13 +370,13 @@ export default function FlipBookViewer({
             <div
               className="book-wrapper"
               style={{
-                width: scaledDims.width * bookCols,
-                height: scaledDims.height,
+                width: Math.round(dims.width * bookCols * pdfFontScale),
+                height: Math.round(dims.height * pdfFontScale),
               }}
             >
               <div
                 style={{
-                  transform: `scale(${scale})`,
+                  transform: `scale(${pdfFontScale})`,
                   transformOrigin: 'top left',
                   width: dims.width * bookCols,
                   height: dims.height,
@@ -474,25 +471,23 @@ export default function FlipBookViewer({
 
         <div className="ctrl-divider" />
 
-        {/* Zoom */}
+        {/* Font size */}
         <button
           className="ctrl-btn"
-          onClick={zoomOut}
-          disabled={scale <= MIN_ZOOM}
-          title="Zoom out"
+          onClick={decreaseFont}
+          disabled={pdfFontScale <= MIN_FONT_SCALE}
+          title="Decrease font size"
         >
-          <FiZoomOut size={16} />
+          A-
         </button>
 
-        <span className="zoom-label">{Math.round(scale * 100)}%</span>
-
         <button
           className="ctrl-btn"
-          onClick={zoomIn}
-          disabled={scale >= MAX_ZOOM}
-          title="Zoom in"
+          onClick={increaseFont}
+          disabled={pdfFontScale >= MAX_FONT_SCALE}
+          title="Increase font size"
         >
-          <FiZoomIn size={16} />
+          A+
         </button>
 
         <div className="ctrl-divider" />
